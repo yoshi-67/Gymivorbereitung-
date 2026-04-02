@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Gymiprüfung Trainer</title>
+<style>
+body{
+    font-family:Arial;
+    text-align:center;
+    background:#eef2ff;
+}
+.screen{
+    display:none;
+    padding:30px;
+}
+.active{
+    display:block;
+}
+button{
+    padding:10px 20px;
+    margin:10px;
+    font-size:16px;
+    border:none;
+    border-radius:10px;
+    background:#4CAF50;
+    color:white;
+    cursor:pointer;
+}
+.avatar{
+    width:80px;
+    margin:10px;
+    cursor:pointer;
+    border:3px solid transparent;
+}
+.selected{
+    border:3px solid blue;
+}
+input{
+    padding:10px;
+    font-size:16px;
+}
+canvas{
+    background:#ddd;
+}
+</style>
+</head>
+<body>
+<h1>Gymiprüfung Lernplattform</h1>
+
+<!-- Avatar -->
+<div id="avatar" class="screen active">
+<h2>Avatar wählen</h2>
+<img src="https://api.dicebear.com/7.x/adventurer/svg?seed=1" class="avatar" onclick="selectAvatar(this)">
+<img src="https://api.dicebear.com/7.x/adventurer/svg?seed=2" class="avatar" onclick="selectAvatar(this)">
+<img src="https://api.dicebear.com/7.x/adventurer/svg?seed=3" class="avatar" onclick="selectAvatar(this)">
+<img src="https://api.dicebear.com/7.x/adventurer/svg?seed=4" class="avatar" onclick="selectAvatar(this)">
+<br><br>
+<input id="name" placeholder="Dein Name">
+<br><br>
+<button onclick="goKlasse()">Weiter</button>
+</div>
+
+<!-- Klasse -->
+<div id="klasse" class="screen">
+<h2>Klassenstufe</h2>
+<button onclick="setKlasse('6')">6. Klasse</button>
+<button onclick="setKlasse('sek')">2/3 Sek</button>
+</div>
+
+<!-- Fach -->
+<div id="fach" class="screen">
+<h2>Fach wählen</h2>
+<button onclick="show('mathe')">Mathematik</button>
+<button onclick="alert('Deutsch kommt später')">Deutsch</button>
+<br>
+<button onclick="show('battle')">⚔️ Battle mit Freunden</button>
+<br>
+<button onclick="showLeaderboard()">🏆 Rangliste</button>
+</div>
+
+<!-- Mathe -->
+<div id="mathe" class="screen">
+<h2>Mathe Aufgabe</h2>
+<h3 id="question"></h3>
+<input id="answer">
+<br>
+<button onclick="check()">Antwort</button>
+<p id="result"></p>
+<p id="score"></p>
+</div>
+
+<!-- Battle -->
+<div id="battle" class="screen">
+<h2>⚔️ Mathe Battle</h2>
+<h3 id="battleQ"></h3>
+<input id="battleA">
+<br>
+<button onclick="battleAnswer()">Antwort</button>
+<p id="battleScore"></p>
+</div>
+
+<!-- Rangliste -->
+<div id="leaderboard" class="screen">
+<h2>🏆 Rangliste</h2>
+<ul id="list"></ul>
+<button onclick="show('fach')">Zurück</button>
+</div>
+
+<!-- Jump Game -->
+<div id="game" class="screen">
+<h2>Jump Spiel</h2>
+<p>Drücke Leertaste zum springen</p>
+<canvas id="canvas" width="600" height="200"></canvas>
+</div>
+
+<script>
+let avatar = "";
+let score = 0;
+let correct = 0;
+let battleScore = 0;
+
+function show(id){
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+function selectAvatar(img){
+    document.querySelectorAll(".avatar").forEach(a=>a.classList.remove("selected"));
+    img.classList.add("selected");
+    avatar = img.src;
+}
+
+function goKlasse(){
+    let name = document.getElementById("name").value;
+    if(name==""){
+        alert("Bitte Namen eingeben");
+        return;
+    }
+    localStorage.setItem("name", name);
+    localStorage.setItem("avatar", avatar);
+    show("klasse");
+}
+
+function setKlasse(k){
+    localStorage.setItem("klasse", k);
+    show("fach");
+}
+
+// Mathe
+function newQuestion(){
+    let a = Math.floor(Math.random()*50);
+    let b = Math.floor(Math.random()*50);
+    correct = a+b;
+    document.getElementById("question").innerText = a+" + "+b;
+}
+
+function check(){
+    let ans = parseInt(document.getElementById("answer").value);
+    if(ans === correct){
+        score++;
+        document.getElementById("result").innerText = "Richtig!";
+    } else {
+        document.getElementById("result").innerText = "Falsch! Lösung: "+correct;
+    }
+    document.getElementById("score").innerText = "Punkte: "+score;
+    if(score === 10){
+        saveScore();
+        startGame();
+        return;
+    }
+    newQuestion();
+}
+
+function saveScore(){
+    let board = JSON.parse(localStorage.getItem("board"))||[];
+    board.push({name:localStorage.getItem("name"), score:score});
+    localStorage.setItem("board", JSON.stringify(board));
+}
+
+function showLeaderboard(){
+    show("leaderboard");
+    let board = JSON.parse(localStorage.getItem("board"))||[];
+    board.sort((a,b)=>b.score-a.score);
+    let list = document.getElementById("list");
+    list.innerHTML = "";
+    board.forEach(p=>{
+        let li = document.createElement("li");
+        li.innerText = p.name+" - "+p.score;
+        list.appendChild(li);
+    });
+}
+
+// Battle
+function battleQ(){
+    let a = Math.floor(Math.random()*20);
+    let b = Math.floor(Math.random()*20);
+    window.battleCorrect = a+b;
+    document.getElementById("battleQ").innerText = a+" + "+b;
+}
+
+function battleAnswer(){
+    let ans = parseInt(document.getElementById("battleA").value);
+    if(ans === battleCorrect){
+        battleScore++;
+    }
+    document.getElementById("battleScore").innerText = "Punkte: "+battleScore;
+    battleQ();
+}
+
+// Jump Game
+function startGame(){
+    show("game");
+    startJump();
+}
+
+function startJump(){
+    let canvas = document.getElementById("canvas");
+    let ctx = canvas.getContext("2d");
+    let x=50, y=150, vy=0, gravity=0.5;
+
+    document.addEventListener("keydown", e=>{
+        if(e.code==="Space" && y===150) vy=-10;
+    });
+
+    function update(){
+        vy += gravity;
+        y += vy;
+        if(y>150){ y=150; vy=0; }
+
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle="red";
+        ctx.fillRect(x,y,30,30); // Spieler
+        requestAnimationFrame(update);
+    }
+
+    update();
+}
+
+// Initialisierung
+newQuestion();
+battleQ();
+</script>
+</body>
+</html>
